@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Türkiye Hava Analiz Projesi</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+:root {
+    --bg:#f3f6f3;
+    --surface:#fff;
+    --surface2:#eaf0eb;
+    --text:#24342a;
+    --muted:#6c7b70;
+    --green:#397c54;
+    --border:#dce5dd;
+    --shadow:0 12px 35px rgba(20,50,30,.08);
+}
+
+:root[data-theme="dark"] {
+    --bg:#111914;
+    --surface:#1b2720;
+    --surface2:#25332a;
+    --text:#edf3ee;
+    --muted:#aab8ae;
+    --green:#9bc5a3;
+    --border:#35453a;
+    --shadow:0 12px 35px rgba(0,0,0,.2);
+}
+
+* {
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body {
+    font-family:Inter,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    line-height:1.6;
+}
+
+button,input,select {
+    font:inherit;
+}
+
+button {
+    cursor:pointer;
+}
+
+.hidden {
+    display:none!important;
+}
+
+.container {
+    width:min(1200px,94%);
+    margin:auto;
+}
+
+.topbar {
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    position:sticky;
+    top:0;
+    z-index:1000;
+}
+
+.topbar-inner {
+    min-height:72px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    flex-wrap:wrap;
+}
+
+.brand {
+    font-weight:800;
+    letter-spacing:-.6px;
+    font-size:17px;
+}
+
+.brand span {
+    color:var(--green);
+}
+
+.nav {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:4px;
+}
+
+.nav button,.theme-btn {
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    padding:9px 11px;
+    border-radius:9px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.nav button:hover,.nav button.active,.theme-btn:hover {
+    background:var(--surface2);
+    color:var(--green);
+}
+
+.theme-btn {
+    border:1px solid var(--border);
+}
+
+.page {
+    display:none;
+    padding:35px 0 65px;
+}
+
+.page.active {
+    display:block;
+}
+
+.eyebrow {
+    color:var(--green);
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:1.5px;
+}
+
+.heading {
+    margin-bottom:22px;
+}
+
+.heading h1 {
+    font-size:clamp(25px,4vw,36px);
+    margin:7px 0;
+    line-height:1.2;
+}
+
+.heading p {
+    color:var(--muted);
+    font-size:13px;
+    max-width:780px;
+}
+
+.card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:17px;
+    padding:21px;
+    box-shadow:var(--shadow);
+    margin-bottom:17px;
+}
+
+.btn {
+    background:var(--green);
+    color:white;
+    border:0;
+    padding:12px 17px;
+    border-radius:9px;
+    font-weight:700;
+    font-size:12px;
+}
+
+.btn:hover {
+    filter:brightness(.92);
+}
+
+.btn.secondary {
+    background:var(--surface2);
+    color:var(--text);
+    border:1px solid var(--border);
+}
+
+input,select {
+    min-height:43px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:10px 12px;
+    background:var(--surface);
+    color:var(--text);
+    outline:none;
+}
+
+input:focus,select:focus {
+    border-color:var(--green);
+}
+
+.form-row {
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+}
+
+.muted {
+    color:var(--muted);
+}
+
+.small {
+    font-size:11px;
+}
+
+/* ANA SAYFA */
+
+.hero {
+    min-height:430px;
+    display:grid;
+    grid-template-columns:1.1fr .9fr;
+    gap:40px;
+    align-items:center;
+    padding:55px 0;
+}
+
+.hero h1 {
+    font-size:clamp(35px,5vw,57px);
+    line-height:1.1;
+    letter-spacing:-2px;
+    margin:14px 0;
+}
+
+.hero h1 span {
+    color:var(--green);
+}
+
+.hero p {
+    color:var(--muted);
+    font-size:14px;
+    max-width:580px;
+    margin-bottom:22px;
+}
+
+.turkey-hero {
+    min-height:300px;
+    background:#111;
+    border-radius:22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    position:relative;
+}
+
+.turkey-hero svg {
+    width:90%;
+    max-width:480px;
+    height:auto;
+}
+
+.hero-caption {
+    position:absolute;
+    bottom:16px;
+    left:0;
+    right:0;
+    text-align:center;
+    color:#d9e7dc;
+    font-size:10px;
+    letter-spacing:1.5px;
+}
+
+.feature-grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+    margin:15px 0 35px;
+}
+
+.feature {
+    background:var(--surface);
+    border:1px solid var(--border);
+    padding:19px;
+    border-radius:15px;
+}
+
+.feature .symbol {
+    font-size:24px;
+}
+
+.feature h3 {
+    font-size:14px;
+    margin:8px 0 5px;
+}
+
+.feature p {
+    color:var(--muted);
+    font-size:11px;
+}
+
+/* GOOGLE MAPS BENZERİ YAN PANEL */
+
+.map-frame {
+    position:relative;
+    background:#050505;
+    border:1px solid #252525;
+    border-radius:18px;
+    padding:12px;
+    overflow:hidden;
+}
+
+.map-canvas-row {
+    display:flex;
+    align-items:stretch;
+    width:100%;
+    height:min(74vh,760px);
+    min-height:500px;
+    gap:0;
+}
+
+#turkeyMap {
+    flex:1;
+    min-width:0;
+    height:100%;
+    background:#050505;
+    border-radius:12px;
+    transition:width .25s ease;
+}
+
+.province-overlay {
+    display:none;
+    flex:0 0 0;
+    width:0;
+    min-width:0;
+    overflow:hidden;
+    transition:flex-basis .25s ease,width .25s ease;
+}
+
+.province-overlay.show {
+    display:block;
+    flex:0 0 360px;
+    width:360px;
+}
+
+.province-modal {
+    height:100%;
+    width:100%;
+    background:var(--surface);
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    border-radius:12px 0 0 12px;
+    border:1px solid var(--border);
+    box-shadow:4px 0 18px rgba(0,0,0,.18);
+}
+
+.province-modal-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:18px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+}
+
+.province-modal-header h2 {
+    font-size:22px;
+    line-height:1.3;
+    margin-top:4px;
+}
+
+.province-close {
+    border:0;
+    background:var(--surface2);
+    color:var(--text);
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    font-size:24px;
+    flex-shrink:0;
+}
+
+.province-modal-body {
+    padding:16px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    line-height:1.6;
+}
+
+.popup-aqi {
+    background:var(--surface2);
+    border-radius:13px;
+    padding:18px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.popup-number {
+    font-size:42px;
+    font-weight:800;
+    line-height:1;
+}
+
+.popup-status {
+    font-size:12px;
+    font-weight:800;
+}
+
+.popup-metrics {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+    margin:12px 0;
+}
+
+.popup-metric {
+    background:var(--surface2);
+    color:var(--text);
+    padding:12px;
+    border-radius:9px;
+}
+
+.popup-metric strong {
+    display:block;
+    font-size:20px;
+}
+
+.popup-metric small {
+    display:block;
+    color:var(--muted);
+    font-size:10px;
+}
+
+.popup-explanation {
+    background:var(--surface2);
+    color:var(--text);
+    padding:12px;
+    margin-top:10px;
+    border-radius:9px;
+    font-size:11px;
+}
+
+.popup-explanation h4 {
+    font-size:13px;
+    margin-bottom:6px;
+}
+
+.popup-source {
+    color:var(--muted);
+    font-size:10px;
+    margin-top:16px;
+}
+
+.leaflet-container {
+    background:#050505!important;
+    font-family:Inter,sans-serif;
+}
+
+.leaflet-control-zoom a {
+    background:#202020!important;
+    color:white!important;
+    border-color:#444!important;
+}
+
+.leaflet-control-attribution {
+    display:none!important;
+}
+
+.province-tooltip {
+    background:#151515!important;
+    color:#fff!important;
+    border:1px solid #666!important;
+    border-radius:6px!important;
+    padding:5px 9px!important;
+    box-shadow:none!important;
+    font-weight:700;
+    font-size:11px;
+}
+
+.legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:13px;
+    padding:15px 5px 5px;
+}
+
+.legend span {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:#ddd;
+    font-size:10px;
+}
+
+.legend i {
+    width:10px;
+    height:10px;
+    border-radius:50%;
+}
+
+.map-note {
+    color:#aaa;
+    font-size:10px;
+    padding:10px 5px 4px;
+}
+
+.watch-status {
+    color:var(--muted);
+    font-size:10px;
+    margin-top:8px;
+}
+
+/* DEVAM EDEN SAYFALARIN ORTAK STİLLERİ */
+
+.grid-3 {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:15px;
+}
+
+.info-card h3 {
+    color:var(--green);
+    font-size:20px;
+    margin:5px 0;
+}
+
+.info-card h4 {
+    font-size:11px;
+    margin:12px 0 4px;
+}
+
+.info-card p {
+    color:var(--muted);
+    font-size:11px;
+}
+
+.tag {
+    display:inline-block;
+    background:var(--surface2);
+    color:var(--green);
+    padding:4px 9px;
+    border-radius:20px;
+    font-size:9px;
+    font-weight:700;
+}
+
+.result {
+    background:var(--surface2);
+    padding:15px;
+    border-radius:12px;
+    margin-top:15px;
+    font-size:12px;
+    overflow-x:auto;
+    white-space:pre-line;
+}
+
+.table-wrap {
+    overflow-x:auto;
+}
+
+table {
+    border-collapse:collapse;
+    width:100%;
+    font-size:11px;
+    margin-top:12px;
+}
+
+td,th {
+    text-align:left;
+    padding:10px;
+    border-bottom:1px solid var(--border);
+}
+
+th {
+    color:var(--green);
+}
+/* ŞEHİR KARŞILAŞTIRMA TASARIMI */
+
+.comparison-hero {
+    display:flex;
+    align-items:center;
+    gap:20px;
+    padding:25px;
+    border-radius:18px;
+    background:linear-gradient(120deg,#183d2a,#397c54);
+    color:white;
+    margin-bottom:20px;
+}
+
+.comparison-hero-icon {
+    font-size:48px;
+}
+
+.comparison-kicker {
+    font-size:9px;
+    letter-spacing:1.5px;
+    font-weight:800;
+    color:#b9e4c4;
+}
+
+.comparison-hero h2 {
+    font-size:22px;
+    margin:5px 0;
+}
+
+.comparison-hero p {
+    color:#d7e9dc;
+    font-size:11px;
+}
+
+.comparison-select-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:25px;
+    box-shadow:var(--shadow);
+}
+
+.comparison-select-title {
+    margin-bottom:20px;
+}
+
+.comparison-select-title h2 {
+    font-size:19px;
+}
+
+.comparison-select-title p {
+    color:var(--muted);
+    font-size:11px;
+}
+
+.comparison-city-grid {
+    display:grid;
+    grid-template-columns:1fr 65px 1fr;
+    align-items:center;
+    gap:15px;
+}
+
+.city-select-box {
+    padding:18px;
+    border:1px solid var(--border);
+    border-radius:14px;
+    background:var(--surface2);
+    display:flex;
+    flex-direction:column;
+    gap:9px;
+}
+
+.city-select-box label {
+    font-size:12px;
+    font-weight:800;
+}
+
+.city-select-box select {
+    width:100%;
+    font-size:13px;
+}
+
+.city-number {
+    font-size:11px;
+    color:var(--green);
+    font-weight:800;
+}
+
+.versus {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    width:48px;
+    height:48px;
+    border-radius:50%;
+    background:var(--green);
+    color:white;
+    font-weight:800;
+    font-size:13px;
+    margin:auto;
+}
+
+.comparison-button {
+    width:100%;
+    margin-top:20px;
+    padding:15px;
+    font-size:13px;
+}
+
+.comparison-hint {
+    text-align:center;
+    color:var(--muted);
+    font-size:10px;
+    margin-top:12px;
+}
+
+.comparison-empty {
+    text-align:center;
+    padding:40px 20px;
+    margin-top:20px;
+    background:var(--surface);
+    border:1px dashed var(--border);
+    border-radius:16px;
+}
+
+.comparison-empty div {
+    font-size:35px;
+}
+
+.comparison-empty h3 {
+    margin:10px 0 5px;
+}
+
+.comparison-empty p {
+    font-size:11px;
+    color:var(--muted);
+}
+
+.comparison-result-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+    margin-top:22px;
+}
+
+.comparison-city-result {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:20px;
+    box-shadow:var(--shadow);
+}
+
+.comparison-city-result h3 {
+    font-size:17px;
+    margin-bottom:12px;
+}
+
+.comparison-aqi-number {
+    font-size:42px;
+    font-weight:800;
+    line-height:1.2;
+}
+
+.comparison-aqi-label {
+    font-size:11px;
+    color:var(--muted);
+}
+
+.comparison-status {
+    display:inline-block;
+    padding:6px 11px;
+    border-radius:20px;
+    color:white;
+    font-size:10px;
+    font-weight:800;
+    margin-top:10px;
+}
+
+.comparison-table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+    font-size:11px;
+}
+
+.comparison-table th {
+    background:var(--surface2);
+    padding:13px 10px;
+}
+
+.comparison-table td {
+    padding:13px 10px;
+    border-bottom:1px solid var(--border);
+}
+
+.comparison-winner {
+    color:var(--green);
+    font-weight:800;
+}
+
+.comparison-result-heading {
+    margin-top:25px;
+    font-size:18px;
+}
+
+.comparison-summary {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-left:5px solid var(--green);
+    border-radius:15px;
+    padding:20px;
+    margin-top:20px;
+}
+
+.comparison-summary .summary-kicker {
+    color:var(--green);
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:1px;
+}
+
+.comparison-summary h3 {
+    margin:7px 0;
+    font-size:18px;
+}
+
+.comparison-summary p {
+    font-size:12px;
+    line-height:1.7;
+}
+
+@media(max-width:650px) {
+    .comparison-city-grid {
+        grid-template-columns:1fr;
+    }
+
+    .versus {
+        width:40px;
+        height:40px;
+    }
+
+    .comparison-result-grid {
+        grid-template-columns:1fr;
+    }
+
+    .comparison-hero {
+        align-items:flex-start;
+    }
+
+    .comparison-hero-icon {
+        font-size:35px;
+    }
+}
+/* OTOMATİK DEĞERLENDİRME */
+
+.comparison-summary {
+    background:linear-gradient(135deg,rgba(57,124,84,.16),var(--surface));
+    border:1px solid var(--green);
+    border-left:6px solid var(--green);
+    border-radius:14px;
+    padding:20px;
+    margin-top:22px;
+    box-shadow:0 8px 24px rgba(30,90,50,.10);
+}
+
+.comparison-summary .summary-kicker {
+    color:var(--green);
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    margin-bottom:8px;
+}
+
+.comparison-summary h3 {
+    font-size:19px;
+    margin-bottom:9px;
+    color:var(--text);
+}
+
+.comparison-summary p {
+    color:var(--text);
+    line-height:1.75;
+    font-size:12px;
+}
+
+.comparison-summary .summary-caveat {
+    color:var(--muted);
+    font-size:10px;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px solid var(--border);
+}
+
+/* ASİSTAN */
+
+.chat-box {
+    min-height:190px;
+    white-space:pre-line;
+    background:var(--surface2);
+    padding:16px;
+    border-radius:12px;
+    font-size:12px;
+    margin-bottom:13px;
+}
+
+.suggestions {
+    display:flex;
+    gap:7px;
+    flex-wrap:wrap;
+    margin-top:13px;
+}
+
+.suggestions button {
+    border:1px solid var(--border);
+    background:var(--surface2);
+    color:var(--text);
+    border-radius:25px;
+    padding:8px 11px;
+    font-size:10px;
+}
+
+/* BİLDİRİMLER */
+
+.watch-list {
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-top:15px;
+}
+
+.watch-item {
+    background:var(--surface2);
+    padding:13px;
+    border-radius:11px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+}
+
+.watch-item button {
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--text);
+    padding:7px 10px;
+    border-radius:8px;
+    font-size:10px;
+}
+
+.notice {
+    color:var(--muted);
+    font-size:10px;
+    line-height:1.6;
+    margin-top:12px;
+}
+
+.footer {
+    border-top:1px solid var(--border);
+    text-align:center;
+    color:var(--muted);
+    font-size:10px;
+    padding:25px 0;
+}
+
+@media(max-width:900px) {
+    .hero {
+        grid-template-columns:1fr;
+    }
+
+    .topbar-inner {
+        padding:12px 0;
+    }
+
+    .grid-3,.feature-grid {
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .map-canvas-row {
+        height:65vh;
+        min-height:440px;
+    }
+
+    .province-overlay.show {
+        flex-basis:320px;
+        width:320px;
+    }
+}
+
+@media(max-width:600px) {
+    .grid-3,.feature-grid {
+        grid-template-columns:1fr;
+    }
+
+    .nav button {
+        padding:7px;
+        font-size:9px;
+    }
+
+    .map-canvas-row {
+        height:65vh;
+        min-height:440px;
+    }
+
+    .province-overlay.show {
+        flex-basis:min(78%,300px);
+        width:min(78%,300px);
+    }
+
+    .form-row>* {
+        width:100%;
+    }
+
+    .hero {
+        padding:35px 0;
+    }
+}
+/* KARŞILAŞTIRMA SONUÇLARI - YENİ TASARIM */
+
+#comparisonResult {
+    margin-top: 25px;
+    color: var(--text);
+    font-size: 15px;
+}
+
+#comparisonResult .comparison-result-heading {
+    font-size: 23px;
+    margin: 30px 0 16px;
+}
+
+#comparisonResult .comparison-result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin: 20px 0;
+}
+
+#comparisonResult .comparison-city-result {
+    padding: 28px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+}
+
+#comparisonResult .comparison-city-result h3 {
+    font-size: 22px;
+    margin: 12px 0;
+}
+
+#comparisonResult .comparison-aqi-number {
+    font-size: 58px;
+    font-weight: 800;
+    margin-top: 12px;
+}
+
+#comparisonResult .comparison-aqi-label {
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+#comparisonResult .comparison-status {
+    font-size: 13px;
+    padding: 8px 15px;
+    margin-top: 15px;
+}
+
+#comparisonResult .comparison-summary {
+    padding: 25px;
+    margin: 25px 0;
+    border-radius: 17px;
+}
+
+#comparisonResult .comparison-summary h3 {
+    font-size: 21px;
+    margin: 10px 0;
+}
+
+#comparisonResult .comparison-summary p {
+    font-size: 15px;
+}
+
+#comparisonResult .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    overflow-x: auto;
+}
+
+#comparisonResult .comparison-table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    margin-top: 0;
+}
+
+#comparisonResult .comparison-table th {
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 17px 14px;
+}
+
+#comparisonResult .comparison-table td {
+    font-size: 14px;
+    padding: 17px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+#comparisonResult .comparison-table tr:last-child td {
+    border-bottom: 0;
+}
+
+#comparisonResult .comparison-winner {
+    color: var(--green);
+    font-weight: 800;
+}
+
+#comparisonResult .notice {
+    font-size: 12px;
+    line-height: 1.7;
+    margin-top: 18px;
+}
+
+@media(max-width:650px) {
+    #comparisonResult .comparison-result-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #comparisonResult .comparison-city-result {
+        padding: 22px;
+    }
+
+    #comparisonResult .comparison-aqi-number {
+        font-size: 48px;
+    }
+}
+/* =====================================
+   YENİ KİRLETİCİ DETAY KARTLARI
+===================================== */
+
+.pollutant-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pollutant-detail-card {
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 14px;
+    padding: 14px;
+    min-width: 0;
+}
+
+.pollutant-detail-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pollutant-detail-top strong {
+    font-size: 15px;
+}
+
+.pollutant-detail-top span {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.pollutant-category {
+    font-size: 12px;
+    font-weight: 800;
+    margin-top: 10px;
+}
+
+.pollutant-description {
+    font-size: 12px;
+    opacity: 0.75;
+    margin-top: 8px;
+}
+
+.pollutant-effect {
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 10px;
+}
+
+.pollutant-section-title {
+    font-size: 16px;
+    margin: 20px 0 12px;
+}
+
+
+/* =====================================
+   ŞEHİR KARŞILAŞTIRMA KARTLARI
+===================================== */
+
+.comparison-result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+}
+
+.comparison-city-result {
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+}
+
+.comparison-city-result h3 {
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+.comparison-aqi-number {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.comparison-aqi-label {
+    font-size: 12px;
+    opacity: 0.7;
+    margin: 5px 0 12px;
+}
+
+.comparison-status {
+    display: inline-block;
+    color: white;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.comparison-summary,
+.aqi-explanation {
+    padding: 16px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 14px;
+    margin: 14px 0;
+}
+
+.comparison-summary h3,
+.aqi-explanation h3 {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.comparison-summary p,
+.aqi-explanation p {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =====================================
+   KİRLETİCİ KARŞILAŞTIRMA ALANI
+===================================== */
+
+.comparison-pollutant-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.comparison-pollutant-card {
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--card-bg, #ffffff);
+    border-radius: 14px;
+    padding: 14px;
+    min-width: 0;
+}
+
+.comparison-pollutant-card h4 {
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.comparison-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.comparison-values > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--surface, #f5f5f5);
+    min-width: 0;
+}
+
+.comparison-values strong {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.comparison-values span {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.comparison-values small {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+
+/* =====================================
+   MOBİL UYUMLULUK
+===================================== */
+
+@media (max-width: 650px) {
+    .pollutant-detail-grid,
+    .comparison-result-grid,
+    .comparison-pollutant-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .comparison-aqi-number {
+        font-size: 36px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="container topbar-inner">
+        <div class="brand">
+            TÜRKİYE <span>HAVA ANALİZ</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <nav class="nav" id="navigation">
+                <button class="active" data-page="homePage">Ana Sayfa</button>
+                <button data-page="mapPage">Türkiye Haritası</button>
+                <button data-page="comparisonPage">Karşılaştırma</button>
+                <button data-page="informationPage">Bilgi Merkezi</button>
+                <button data-page="assistantPage">Asistan</button>
+                
+                <button data-page="alertPage">Bildirimler</button>
+            </nav>
+            <button class="theme-btn" id="themeToggle" type="button">☀️</button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+<section id="homePage" class="page active">
+    <div class="hero">
+        <div>
+            <div class="eyebrow">TÜRKİYE GENELİNDE HAVA KALİTESİ ANALİZİ</div>
+            <h1>
+                Türkiye'nin havasını
+                <span>birlikte inceleyelim.</span>
+            </h1>
+            <p>
+                Türkiye Hava Analiz Projesi ile şehirlerin hava kalitesini
+                takip edin, kirletici değerlerini inceleyin ve çevresel
+                farkındalığınızı artırın.
+            </p>
+            <button class="btn" id="enterPlatform">
+                Platforma Giriş Yap →
+            </button>
+        </div>
+
+        <div class="turkey-hero">
+            <svg viewBox="0 0 650 300" role="img" aria-label="Türkiye silüeti">
+                <path
+                    d="M35 147 L63 130 88 137 108 119 139 124 160 108
+                    184 116 207 102 235 112 258 96 287 108 315 96
+                    340 109 368 96 393 110 420 98 448 111 473 103
+                    501 120 530 113 558 130 584 124 611 146 595 163
+                    567 170 545 188 518 181 493 198 468 187 441 207
+                    413 195 386 214 357 202 331 219 301 204 276 220
+                    246 205 221 216 192 197 166 208 143 187 115 197
+                    94 176 67 181 49 164 Z"
+                    fill="#b6d4bd"
+                    stroke="#e7f1e9"
+                    stroke-width="3"
+                    stroke-linejoin="round"
+                />
+                <path
+                    d="M75 145 L130 157 190 142 245 155 300 139
+                    350 157 405 140 458 156 520 145 578 153"
+                    stroke="#397c54"
+                    stroke-width="2"
+                    fill="none"
+                    opacity=".6"
+                />
+            </svg>
+            <div class="hero-caption">81 İL • HAVA KALİTESİ • ÇEVRESEL FARKINDALIK</div>
+        </div>
+    </div>
+
+    <div class="feature-grid">
+        <article class="feature">
+            <div class="symbol">🗺️</div>
+            <h3>Türkiye Haritası</h3>
+            <p>81 ilin sınırlarını ve hava kalitesi tahminlerini inceleyin.</p>
+        </article>
+        <article class="feature">
+            <div class="symbol">📊</div>
+            <h3>Şehir Karşılaştırma</h3>
+            <p>İki şehrin hava kalitesi göstergelerini karşılaştırın.</p>
+        </article>
+        <article class="feature">
+            <div class="symbol">🌱</div>
+            <h3>Bilgi Merkezi</h3>
+            <p>Hava kirleticilerinin kaynaklarını ve olası etkilerini öğrenin.</p>
+        </article>
+        <article class="feature">
+            <div class="symbol">💬</div>
+            <h3>Çevre Asistanı</h3>
+            <p>Hava kirliliği hakkında bilgi alın.</p>
+        </article>
+        <article class="feature">
+            <div class="symbol">🔎</div>
+            <h3>Kirlilik Dedektifi</h3>
+            <p>Şehirlerde öne çıkan kirleticileri analiz edin.</p>
+        </article>
+        <article class="feature">
+            <div class="symbol">🔔</div>
+            <h3>Şehir Takibi</h3>
+            <p>Takip ettiğiniz şehirlerdeki hava kalitesi değişikliklerini öğrenin.</p>
+        </article>
+    </div>
+
+    <div class="card">
+        <h3 style="font-size:16px;margin-bottom:7px">Projenin amacı</h3>
+        <p class="muted small">
+            Bu proje, Türkiye'deki hava kalitesi göstergelerini anlaşılır
+            biçimde sunmak, kirleticiler hakkında bilgi vermek ve çevresel
+            farkındalık oluşturmak amacıyla hazırlanmıştır.
+        </p>
+    </div>
+</section>
+
+<!-- TÜRKİYE HARİTASI -->
+
+<section id="mapPage" class="page">
+    <div class="heading">
+        <div class="eyebrow">81 İL • ETKİLEŞİMLİ HAVA KALİTESİ HARİTASI</div>
+        <h1>Türkiye Hava Kalitesi Haritası</h1>
+        <p>
+            Haritadaki illere tıklayarak hava kalitesi değerlerini ve
+            kirleticilerin olası etkilerini inceleyebilirsiniz.
+        </p>
+    </div>
+
+    <div class="map-frame">
+        <div class="map-canvas-row">
+
+            <aside id="provinceOverlay" class="province-overlay" aria-hidden="true">
+                <div class="province-modal">
+                    <div class="province-modal-header">
+                        <div>
+                            <div class="eyebrow">İL HAVA KALİTESİ ANALİZİ</div>
+                            <h2 id="provinceCardTitle">Şehir bilgisi</h2>
+                            <p id="provinceCardTime" class="muted small"></p>
+                        </div>
+
+                        <button
+                            id="closeProvinceCard"
+                            class="province-close"
+                            aria-label="Kartı kapat"
+                            type="button"
+                        >×</button>
+                    </div>
+
+                    <div id="provinceCardBody" class="province-modal-body">
+                        Bir il seçtiğinizde hava kalitesi bilgileri burada görünecek.
+                    </div>
+                </div>
+            </aside>
+
+            <div id="turkeyMap"></div>
+        </div>
+
+        <div class="legend">
+            <span><i style="background:#3b9b61"></i>İyi (0–20)</span>
+            <span><i style="background:#a6c94a"></i>Kabul edilebilir (21–40)</span>
+            <span><i style="background:#e6c84e"></i>Orta (41–60)</span>
+            <span><i style="background:#e69b42"></i>Kötü (61–80)</span>
+            <span><i style="background:#d65b52"></i>Çok kötü (81–100)</span>
+            <span><i style="background:#8e3d56"></i>Aşırı kötü (100+)</span>
+            <span><i style="background:#89958c"></i>Veri yok</span>
+        </div>
+
+
+        <p class="map-note">
+            Harita verisi OpenStreetMap katkıcılarına aittir.
+            Hava kalitesi değerleri yaklaşık il merkezi koordinatları
+            için model tabanlı tahminlerdir.
+        </p>
+    </div>
+
+    <p id="mapStatus" class="watch-status">
+        Harita hazırlanıyor...
+    </p>
+</section>
+
+<!-- ŞEHİR KARŞILAŞTIRMA -->
+<section id="comparisonPage" class="page">
+
+    <div class="heading">
+        <div class="eyebrow">ŞEHİRLERİ KEŞFET • VERİLERİ KARŞILAŞTIR</div>
+        <h1>Hangi şehrin havası daha temiz?</h1>
+        <p>
+            Türkiye'nin iki farklı şehrini seçin. Hava kalitesi
+            indekslerini ve altı temel kirleticiyi karşılaştırın.
+        </p>
+    </div>
+
+    <div class="comparison-hero">
+        <div class="comparison-hero-icon">🌍</div>
+        <div>
+            <span class="comparison-kicker">ŞEHİR KARŞILAŞTIRMA MERKEZİ</span>
+            <h2>İki şehir, tek karşılaştırma</h2>
+            <p>Güncel hava kalitesi verilerini inceleyerek şehirler arasındaki farkları keşfedin.</p>
+        </div>
+    </div>
+
+    <div class="comparison-select-card">
+
+        <div class="comparison-select-title">
+            <h2>Şehirlerini seç</h2>
+            <p>Karşılaştırmak istediğin iki şehri belirle.</p>
+        </div>
+
+        <div class="comparison-city-grid">
+
+            <div class="city-select-box city-one">
+                <span class="city-number">01</span>
+                <label for="cityOne">Birinci şehir</label>
+                <select id="cityOne">
+                    <option value="">Şehir seçiniz</option>
+                </select>
+            </div>
+
+            <div class="versus">VS</div>
+
+            <div class="city-select-box city-two">
+                <span class="city-number">02</span>
+                <label for="cityTwo">İkinci şehir</label>
+                <select id="cityTwo">
+                    <option value="">Şehir seçiniz</option>
+                </select>
+            </div>
+
+        </div>
+
+        <button class="btn comparison-button" id="compareButton">
+            Şehirleri Karşılaştır →
+        </button>
+
+        <p class="comparison-hint">
+            Sonuçlar mevcut hava kalitesi API verilerine göre oluşturulur.
+        </p>
+
+    </div>
+
+    <div id="comparisonResult">
+        <div class="comparison-empty">
+            <div>📊</div>
+            <h3>Karşılaştırma seni bekliyor</h3>
+            <p>İki şehir seçip karşılaştırma butonuna bastığında sonuçlar burada görüntülenecek.</p>
+        </div>
+    </div>
+
+</section>
+
+
+<!-- BİLGİ MERKEZİ -->
+
+<section id="informationPage" class="page">
+    <div class="heading">
+        <div class="eyebrow">HAVA KİRLİLİĞİNİ TANIYIN</div>
+        <h1>Bilgi Merkezi</h1>
+        <p>
+            Hava kirleticilerinin ne olduğunu, kaynaklarını ve insan
+            sağlığı üzerindeki olası etkilerini öğrenin.
+        </p>
+    </div>
+
+    <div class="grid-3">
+        <article class="card info-card">
+            <span class="tag">Partikül madde</span>
+            <h3>PM2.5</h3>
+            <p>Çapı 2,5 mikrometre veya daha küçük ince parçacıklardır.</p>
+            <h4>Kaynakları</h4>
+            <p>Araç egzozu, fosil yakıtların yanması, sanayi ve yangınlar.</p>
+            <h4>Olası sağlık etkileri</h4>
+            <p>Akciğerlerin derin bölgelerine ulaşabilir. Uzun süreli maruziyet solunum ve kalp-damar sağlığını olumsuz etkileyebilir.</p>
+            <h4>Korunma</h4>
+            <p>Kirliliğin yüksek olduğu zamanlarda açık hava etkinliklerini azaltın.</p>
+        </article>
+
+        <article class="card info-card">
+            <span class="tag">Partikül madde</span>
+            <h3>PM10</h3>
+            <p>Çapı 10 mikrometre veya daha küçük parçacıklardır.</p>
+            <h4>Kaynakları</h4>
+            <p>Yol tozu, inşaat, tarım, madencilik ve yanma süreçleri.</p>
+            <h4>Olası sağlık etkileri</h4>
+            <p>Solunum yollarında tahriş, öksürük ve nefes darlığına yol açabilir.</p>
+            <h4>Korunma</h4>
+            <p>Tozlu ortamlardan uzak durun ve hava kalitesi uyarılarını izleyin.</p>
+        </article>
+
+        <article class="card info-card">
+            <span class="tag">Gaz kirletici</span>
+            <h3>NO₂</h3>
+            <p>Azot dioksit, özellikle yanma süreçleriyle ilişkili bir gazdır.</p>
+            <h4>Kaynakları</h4>
+            <p>Motorlu taşıtlar, enerji santralleri ve sanayi.</p>
+            <h4>Olası sağlık etkileri</h4>
+            <p>Solunum yollarını tahriş edebilir ve astım belirtilerini artırabilir.</p>
+            <h4>Korunma</h4>
+            <p>Yoğun trafik bölgelerinde uzun süre kalmamaya çalışın.</p>
+        </article>
+
+        <article class="card info-card">
+            <span class="tag">Gaz kirletici</span>
+            <h3>SO₂</h3>
+            <p>Kükürt dioksit, renksiz ve keskin kokulu bir gazdır.</p>
+            <h4>Kaynakları</h4>
+            <p>Kükürt içeren kömür ve petrolün yakılması.</p>
+            <h4>Olası sağlık etkileri</h4>
+            <p>Solunum yollarında tahriş ve bronş daralmasına neden olabilir.</p>
+            <h4>Korunma</h4>
+            <p>Yüksek kirlilik uyarılarında açık hava maruziyetini azaltın.</p>
+        </article>
+
+        <article class="card info-card">
+            <span class="tag">İkincil kirletici</span>
+            <h3>O₃</h3>
+            <p>Yer seviyesi ozonu atmosferin alt katmanlarında oluşur.</p>
+            <h4>Kaynakları</h4>
+            <p>Güneş ışığı altında azot oksitler ve uçucu organik bileşiklerin tepkimesi.</p>
+            <h4>Olası sağlık etkileri</h4>
+            <p>Akciğerleri tahriş edebilir, öksürük ve göğüste rahatsızlık oluşturabilir.</p>
+            <h4>Korunma</h4>
+            <p>Sıcak ve güneşli günlerde hava kalitesi uyarılarını takip edin.</p>
+        </article>
+
+        <article class="card info-card">
+            <span class="tag">Zehirli gaz</span>
+            <h3>CO</h3>
+            <p>Karbon monoksit renksiz, kokusuz ve zehirli bir gazdır.</p>
+            <h4>Kaynakları</h4>
+            <p>Yakıtların eksik yanması, araç egzozları ve hatalı ısıtma sistemleri.</p>
+            <h4>Olası sağlık etkileri</h4>
+            <p>Oksijen taşınmasını engelleyebilir. Yüksek maruziyet hayati tehlike yaratabilir.</p>
+            <h4>Korunma</h4>
+            <p>Yakıtlı cihazları doğru kullanın ve karbon monoksit alarmı bulundurun.</p>
+        </article>
+
+        <article class="card info-card">
+            <span class="tag">Hava kalitesi göstergesi</span>
+            <h3>AQI</h3>
+            <p>Hava Kalitesi İndeksi, hava kirliliğinin düzeyini sayısal olarak ifade eder.</p>
+            <h4>Ne işe yarar?</h4>
+            <p>Hava kalitesinin genel durumunu anlamayı kolaylaştırır.</p>
+            <h4>Değer yükselirse</h4>
+            <p>Genellikle hava kalitesi kötüleşir ve sağlık riski artabilir.</p>
+            <h4>Bu projede</h4>
+            <p>Avrupa Hava Kalitesi İndeksi kullanılır.</p>
+        </article>
+    </div>
+</section>
+
+<!-- ASİSTAN -->
+
+<section id="assistantPage" class="page">
+    <div class="heading">
+        <div class="eyebrow">ÇEVRE BİLGİ ASİSTANI</div>
+        <h1>Hava Kalitesi Asistanı</h1>
+        <p>Hava kirliliği ve kirleticiler hakkında soru sorun.</p>
+    </div>
+
+    <div class="card">
+        <div id="assistantAnswer" class="chat-box">
+            Merhaba! PM2.5, PM10, NO₂, SO₂, O₃, CO ve AQI hakkında
+            sorularınızı yanıtlayabilirim. Şehir adı yazarak o şehrin
+            hava kalitesi verilerini de öğrenebilirsiniz.
+        </div>
+
+        <form id="assistantForm" class="form-row">
+            <input id="assistantQuestion" placeholder="Sorunuzu yazın..." required>
+            <button class="btn" type="submit">Gönder</button>
+        </form>
+
+        <div class="suggestions">
+            <button type="button" data-question="PM2.5 nedir?">PM2.5 nedir?</button>
+            <button type="button" data-question="PM10 nedir?">PM10 nedir?</button>
+            <button type="button" data-question="AQI nedir?">AQI nedir?</button>
+            <button type="button" data-question="Hava kirliliğinden nasıl korunuruz?">Korunma yolları</button>
+        </div>
+
+        <p class="notice">
+            Bu sürüm hazır bilgi tabanıyla çalışan kural tabanlı asistandır.
+            Harici bir üretken yapay zekâ modeline bağlı değildir.
+        </p>
+    </div>
+</section>
+
+
+
+<!-- BİLDİRİM MERKEZİ -->
+
+<section id="alertPage" class="page">
+    <div class="heading">
+        <div class="eyebrow">ŞEHİR TAKİP SİSTEMİ</div>
+        <h1>Bildirim Merkezi</h1>
+        <p>
+            Takip etmek istediğiniz şehirleri listenize ekleyin.
+            Hava kalitesi verilerindeki değişiklikleri izleyin.
+        </p>
+    </div>
+
+    <div class="card">
+        <h3 style="font-size:16px;margin-bottom:12px">
+            Takip edilecek şehir ekle
+        </h3>
+
+        <div class="form-row">
+            <select id="watchCity"></select>
+            <button class="btn" id="addWatchCity">Şehri Takibe Al</button>
+        </div>
+
+        <div id="watchList" class="watch-list"></div>
+
+        <div style="margin-top:18px">
+            <button class="btn secondary" id="enableNotifications">
+                Tarayıcı Bildirim İznini Aç
+            </button>
+        </div>
+
+        <p id="notificationStatus" class="watch-status">
+            Bildirim izni henüz kontrol edilmedi.
+        </p>
+
+        <p id="monitorStatus" class="notice">
+            Takip sistemi hazırlanıyor.
+        </p>
+
+        <p class="notice">
+            Otomatik kontrol site açıkken ve tarayıcı çalışırken yapılır.
+        </p>
+    </div>
+</section>
+
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <strong>Türkiye Hava Analiz Projesi</strong>
+        <p>Hava kalitesi farkındalığı için geliştirilmiştir.</p>
+        <p>Harita verisi: OpenStreetMap katkıcıları (ODbL).</p>
+    </div>
+</footer>
+<!-- LEAFLET HARİTA KÜTÜPHANESİ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+"use strict";
+
+/* =========================================
+   1. GENEL DEĞİŞKENLER
+========================================= */
+
+const $ = (selector) => document.querySelector(selector);
+
+let cities = [];
+let map = null;
+let provinceLayer = null;
+let turkeyBounds = null;
+
+const airCache = {};
+
+const GEOJSON_URL =
+    "https://raw.githubusercontent.com/theaiagent/turkiye_iller_geojson/main/turkiye_iller.geojson";
+
+
+/* =========================================
+   2. KİRLETİCİ BİLGİLERİ
+========================================= */
+
+const pollutantInfo = [
+    {
+        key: "pm2_5",
+        aqiKey: "european_aqi_pm2_5",
+        name: "PM2.5",
+        unit: "µg/m³",
+        description: "İnce partikül madde",
+        effect: "Akciğerlerin derin bölgelerine ulaşabilir. Uzun süreli maruziyet solunum ve kalp-damar sağlığını olumsuz etkileyebilir."
+    },
+    {
+        key: "pm10",
+        aqiKey: "european_aqi_pm10",
+        name: "PM10",
+        unit: "µg/m³",
+        description: "Solunabilir partikül madde",
+        effect: "Solunum yollarında tahriş, öksürük ve nefes darlığına neden olabilir."
+    },
+    {
+        key: "nitrogen_dioxide",
+        aqiKey: "european_aqi_nitrogen_dioxide",
+        name: "NO₂",
+        unit: "µg/m³",
+        description: "Azot dioksit",
+        effect: "Solunum yollarını tahriş edebilir ve astım belirtilerini artırabilir."
+    },
+    {
+        key: "sulphur_dioxide",
+        aqiKey: "european_aqi_sulphur_dioxide",
+        name: "SO₂",
+        unit: "µg/m³",
+        description: "Kükürt dioksit",
+        effect: "Bronşları etkileyebilir ve nefes almayı zorlaştırabilir."
+    },
+    {
+        key: "ozone",
+        aqiKey: "european_aqi_ozone",
+        name: "O₃",
+        unit: "µg/m³",
+        description: "Ozon",
+        effect: "Akciğerleri tahriş edebilir; öksürük ve göğüste rahatsızlık oluşturabilir."
+    },
+    {
+        key: "carbon_monoxide",
+        aqiKey: null,
+        name: "CO",
+        unit: "µg/m³",
+        description: "Karbon monoksit",
+        effect: "Oksijen taşınmasını engelleyebilir. Yüksek maruziyet ciddi zehirlenmeye neden olabilir."
+    }
+];
+
+
+/* =========================================
+   3. YARDIMCI FONKSİYONLAR
+========================================= */
+
+function normalizeName(value) {
+    return String(value || "")
+        .toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function fmt(value, digits = 1) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return "Veri yok";
+
+    return number.toFixed(digits);
+}
+function pollutantStatus(value) {
+    const aqi = Number(value);
+
+    if (!Number.isFinite(aqi)) {
+        return {
+            label: "Veri yok",
+            color: "#777777"
+        };
+    }
+
+    return aqiStatus(aqi);
+}
+function aqiStatus(value) {
+    const aqi = Number(value);
+
+    if (!Number.isFinite(aqi)) {
+        return { label:"Veri yok", color:"#777777" };
+    }
+
+    if (aqi <= 20) return { label:"İyi", color:"#2ecc71" };
+    if (aqi <= 40) return { label:"Kabul edilebilir", color:"#a8d943" };
+    if (aqi <= 60) return { label:"Orta", color:"#f1c40f" };
+    if (aqi <= 80) return { label:"Kötü", color:"#e67e22" };
+    if (aqi <= 100) return { label:"Çok kötü", color:"#e74c3c" };
+
+    return { label:"Aşırı kötü", color:"#8e44ad" };
+}
+function pollutantStatus(value) {
+    const aqi = Number(value);
+
+    if (!Number.isFinite(aqi)) {
+        return {
+            label: "Veri yok",
+            color: "#89958c"
+        };
+    }
+
+    if (aqi <= 20) {
+        return { label: "İyi", color: "#3b9b61" };
+    }
+
+    if (aqi <= 40) {
+        return { label: "Kabul edilebilir", color: "#a6c94a" };
+    }
+
+    if (aqi <= 60) {
+        return { label: "Orta", color: "#e6c84e" };
+    }
+
+    if (aqi <= 80) {
+        return { label: "Kötü", color: "#e69b42" };
+    }
+
+    if (aqi <= 100) {
+        return { label: "Çok kötü", color: "#d65b52" };
+    }
+
+    return { label: "Aşırı kötü", color: "#8e3d56" };
+}
+
+/* =========================================
+   4. API İSTEKLERİ
+========================================= */
+
+async function getJSON(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Sunucu hatası: " + response.status);
+    }
+
+    return await response.json();
+}
+
+async function getAir(cityName, forceRefresh = false) {
+    const normalized = normalizeName(cityName);
+
+    if (!forceRefresh && airCache[normalized]) {
+        return airCache[normalized];
+    }
+
+    const data = await getJSON(
+        "/api/air-quality?city=" + encodeURIComponent(cityName)
+    );
+
+    airCache[normalized] = data;
+
+    return data;
+}
+
+
+/* =========================================
+   5. SAYFA GEÇİŞLERİ
+========================================= */
+
+function showPage(pageId) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    const selectedPage = document.getElementById(pageId);
+
+    if (selectedPage) {
+        selectedPage.classList.add("active");
+    }
+
+    document.querySelectorAll(".nav button").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.page === pageId
+        );
+    });
+
+    if (pageId === "mapPage" && map) {
+        setTimeout(() => {
+            map.invalidateSize();
+
+            if (turkeyBounds) {
+                map.fitBounds(turkeyBounds, {
+                    padding:[25,25],
+                    maxZoom:5.5,
+                    animate:false
+                });
+            }
+        }, 300);
+    }
+}
+
+document.querySelectorAll("[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+        showPage(button.dataset.page);
+    });
+});
+
+const enterPlatform = $("#enterPlatform");
+
+if (enterPlatform) {
+    enterPlatform.addEventListener("click", () => {
+        showPage("mapPage");
+    });
+}
+
+
+/* =========================================
+   6. TEMA DEĞİŞTİRME
+========================================= */
+
+const themeToggle = $("#themeToggle");
+
+if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+        const currentTheme =
+            document.documentElement.getAttribute("data-theme");
+
+        const nextTheme = currentTheme === "dark" ? "light" : "dark";
+
+        document.documentElement.setAttribute("data-theme", nextTheme);
+
+        themeToggle.textContent =
+            nextTheme === "dark" ? "☀️" : "🌙";
+    });
+}
+
+
+/* =========================================
+   7. ŞEHİR LİSTESİNİ YÜKLEME
+========================================= */
+
+function fillCitySelect(selectElement, cityList) {
+    if (!selectElement) return;
+
+    selectElement.innerHTML =
+        '<option value="">Şehir seçiniz</option>';
+
+    cityList.forEach(city => {
+        const option = document.createElement("option");
+
+        option.value = city.name;
+        option.textContent = city.name;
+
+        selectElement.appendChild(option);
+    });
+}
+
+async function loadCities() {
+    try {
+        const data = await getJSON("/api/cities");
+
+        cities = Array.isArray(data)
+            ? data
+            : (data.cities || []);
+
+        cities.sort((a,b) =>
+            a.name.localeCompare(b.name, "tr")
+        );
+
+        fillCitySelect($("#cityOne"), cities);
+        fillCitySelect($("#cityTwo"), cities);
+        fillCitySelect($("#detectiveCity"), cities);
+        fillCitySelect($("#watchCity"), cities);
+
+    } catch (error) {
+        console.error("Şehir listesi yüklenemedi:", error);
+    }
+}
+
+
+/* =========================================
+   8. GEOJSON ŞEHİR İSİMLERİ
+========================================= */
+
+function getProvinceName(feature) {
+    const properties = feature.properties || {};
+
+    return (
+        properties.il_adi ||
+        properties.İL_ADI ||
+        properties.name ||
+        properties.NAME_1 ||
+        properties.NAME ||
+        properties.il ||
+        properties.IL ||
+        properties.province ||
+        ""
+    );
+}
+
+function findCity(cityName) {
+    const target = normalizeName(cityName);
+
+    return cities.find(city =>
+        normalizeName(city.name) === target
+    );
+}
+
+
+/* =========================================
+   9. HARİTA RENKLERİ
+========================================= */
+
+function getProvinceStyle(feature) {
+    const provinceName = getProvinceName(feature);
+    const cached = airCache[normalizeName(provinceName)];
+    const current = cached?.current || {};
+
+    const status = aqiStatus(
+        current.european_aqi ?? current.aqi
+    );
+
+    return {
+        color:"#d5d5d5",
+        weight:1,
+        fillColor:status.color,
+        fillOpacity:cached ? 0.75 : 0.25
+    };
+}
+
+
+/* =========================================
+   10. TÜRKİYE HARİTASINI OLUŞTURMA
+========================================= */
+
+async function initMap() {
+    const mapElement = $("#turkeyMap");
+
+    if (!mapElement || typeof L === "undefined") {
+        console.error("Harita alanı veya Leaflet bulunamadı.");
+        return;
+    }
+
+    map = L.map("turkeyMap", {
+        zoomControl:true,
+        scrollWheelZoom:true,
+        minZoom:5,
+        maxZoom:9
+    });
+
+    try {
+        const geojson = await getJSON(GEOJSON_URL);
+
+        provinceLayer = L.geoJSON(geojson, {
+            style:getProvinceStyle,
+
+            onEachFeature:function(feature, layer) {
+                const provinceName = getProvinceName(feature);
+
+                layer.bindTooltip(
+                    escapeHTML(provinceName),
+                    {
+                        sticky:true,
+                        direction:"top"
+                    }
+                );
+
+                layer.on({
+                    mouseover:function() {
+                        layer.setStyle({
+                            weight:2,
+                            color:"#ffffff",
+                            fillOpacity:0.9
+                        });
+
+                        layer.bringToFront();
+                    },
+
+                    mouseout:function() {
+                        provinceLayer.resetStyle(layer);
+                    },
+
+                    click:function() {
+                        showProvincePopup(provinceName);
+                    }
+                });
+            }
+        }).addTo(map);
+
+        turkeyBounds = provinceLayer.getBounds();
+
+        map.fitBounds(turkeyBounds, {
+            padding:[25,25],
+            maxZoom:5.5,
+            animate:false
+        });
+
+        map.setMaxBounds(turkeyBounds.pad(0.15));
+
+        const mapStatus = $("#mapStatus");
+
+        if (mapStatus) {
+            mapStatus.textContent =
+                "Türkiye haritası yüklendi. Şehir seçerek hava kalitesi bilgilerini görüntüleyebilirsiniz.";
+        }
+
+        await loadAllCityAQI();
+
+    } catch (error) {
+        console.error("Harita yüklenemedi:", error);
+
+        const mapStatus = $("#mapStatus");
+
+        if (mapStatus) {
+            mapStatus.textContent =
+                "Harita yüklenirken hata oluştu. İnternet bağlantınızı kontrol edin.";
+        }
+    }
+}
+
+
+/* =========================================
+   11. TÜM ŞEHİRLERİN HAVA KALİTESİ
+========================================= */
+
+async function loadAllCityAQI() {
+    if (!cities.length || !provinceLayer) return;
+
+    const mapStatus = $("#mapStatus");
+
+    if (mapStatus) {
+        mapStatus.textContent =
+            "Şehirlerin hava kalitesi verileri yükleniyor...";
+    }
+
+    for (const city of cities) {
+        try {
+            await getAir(city.name);
+        } catch (error) {
+            console.warn(city.name + " verisi alınamadı:", error);
+        }
+    }
+
+    provinceLayer.setStyle(getProvinceStyle);
+
+    if (mapStatus) {
+        mapStatus.textContent =
+            "Hava kalitesi verileri güncellendi. Detaylar için haritadaki illere tıklayın.";
+    }
+}
+/* =========================================
+   12. İL DETAY PANELİNİ AÇMA
+========================================= */
+
+function openProvincePanel() {
+    const overlay = $("#provinceOverlay");
+
+    if (!overlay) return;
+
+    overlay.classList.add("show");
+    overlay.setAttribute("aria-hidden", "false");
+
+    setTimeout(() => {
+        if (map) {
+            map.invalidateSize();
+        }
+    }, 300);
+}
+
+function closeProvincePanel() {
+    const overlay = $("#provinceOverlay");
+
+    if (!overlay) return;
+
+    overlay.classList.remove("show");
+    overlay.setAttribute("aria-hidden", "true");
+
+    setTimeout(() => {
+        if (map) {
+            map.invalidateSize();
+        }
+    }, 300);
+}
+
+const closeProvinceButton = $("#closeProvinceCard");
+
+if (closeProvinceButton) {
+    closeProvinceButton.addEventListener("click", closeProvincePanel);
+}
+
+
+/* =========================================
+   13. İL DETAYLARINI GÖSTERME
+========================================= */
+async function showProvincePopup(provinceName) {
+    const title = $("#provinceCardTitle");
+    const time = $("#provinceCardTime");
+    const body = $("#provinceCardBody");
+
+    if (!title || !body) return;
+
+    title.textContent = provinceName;
+    body.innerHTML = '<p class="muted">Hava kalitesi verileri yükleniyor...</p>';
+
+    openProvincePanel();
+
+    try {
+        const city = findCity(provinceName);
+        const cityName = city ? city.name : provinceName;
+
+        const data = await getAir(cityName);
+        const current = data.current || {};
+
+        const aqi = current.european_aqi ?? current.aqi;
+        const status = aqiStatus(aqi);
+
+        const updatedAt = current.time || data.time || "";
+
+        if (time) {
+            time.textContent = updatedAt
+                ? "Veri zamanı: " + updatedAt
+                : "Güncel model verisi";
+        }
+
+        const pollutantHTML = pollutantInfo.map(item => {
+            const value = current[item.key];
+
+            const pollutantAQI = item.aqiKey
+                ? current[item.aqiKey]
+                : null;
+
+            const pollutantResult = pollutantStatus(pollutantAQI);
+
+            return `
+                <div class="pollutant-detail-card">
+                    <div class="pollutant-detail-top">
+                        <strong>${escapeHTML(item.name)}</strong>
+                        <span>${fmt(value)} ${item.unit}</span>
+                    </div>
+
+                    <div class="pollutant-category"
+                         style="color:${pollutantResult.color}">
+                        ${escapeHTML(pollutantResult.label)}
+                    </div>
+
+                    <p class="pollutant-description">
+                        ${escapeHTML(item.description)}
+                    </p>
+
+                    <p class="pollutant-effect">
+                        <strong>Sağlık etkisi:</strong>
+                        ${escapeHTML(item.effect)}
+                    </p>
+                </div>
+            `;
+        }).join("");
+
+        body.innerHTML = `
+            <div class="popup-aqi">
+                <div class="popup-number" style="color:${status.color}">
+                    ${fmt(aqi, 0)}
+                </div>
+<div class="aqi-explanation">
+    <h3>AQI nedir?</h3>
+    <p>
+        AQI, hava kalitesini sayısal olarak değerlendiren bir indekstir.
+        Genel olarak değer yükseldikçe hava kirliliği ve sağlık
+        açısından risk artar.
+    </p>
+</div>
+                <div>
+                    <div class="popup-status" style="color:${status.color}">
+                        ${escapeHTML(status.label)}
+                    </div>
+
+                    <small class="muted">
+                        AQI · Hava Kalitesi İndeksi
+                    </small>
+                </div>
+            </div>
+
+            <h3 class="pollutant-section-title">
+                Kirletici Değerleri ve Sağlık Etkileri
+            </h3>
+
+            <div class="pollutant-detail-grid">
+                ${pollutantHTML}
+            </div>
+
+            <div class="popup-source">
+                Kaynak: Open-Meteo hava kalitesi verileri.
+                Veriler model tabanlıdır ve doğrudan istasyon ölçümü değildir.
+            </div>
+        `;
+
+    } catch (error) {
+        console.error("İl verisi alınamadı:", error);
+
+        body.innerHTML = `
+            <div class="popup-explanation">
+                <h4>Veri alınamadı</h4>
+                <p>
+                    ${escapeHTML(provinceName)} için hava kalitesi
+                    verileri şu anda yüklenemiyor.
+                    Lütfen daha sonra tekrar deneyin.
+                </p>
+            </div>
+        `;
+    }
+}
+
+
+/* =========================================
+   14. ŞEHİR KARŞILAŞTIRMA
+========================================= */
+
+function getCurrentAQI(data) {
+    const current = data?.current || {};
+
+    return Number(
+        current.european_aqi ?? current.aqi
+    );
+}
+
+function getPollutantValue(data, key) {
+    const value = Number(data?.current?.[key]);
+
+    return Number.isFinite(value) ? value : null;
+}
+
+function getComparisonWinner(valueOne, valueTwo) {
+    if (valueOne === null || valueTwo === null) {
+        return "Karşılaştırılamıyor";
+    }
+
+    if (valueOne < valueTwo) return "1. şehir daha düşük";
+    if (valueTwo < valueOne) return "2. şehir daha düşük";
+
+    return "Değerler eşit";
+}
+
+
+/* =========================================
+   15. KARŞILAŞTIRMA SONUCU OLUŞTURMA
+========================================= */
+function buildComparisonSummary(cityA, cityB, dataA, dataB) {
+    const currentA = dataA.current || {};
+    const currentB = dataB.current || {};
+
+    const aqiA = Number(currentA.european_aqi ?? currentA.aqi);
+    const aqiB = Number(currentB.european_aqi ?? currentB.aqi);
+
+    const statusA = aqiStatus(aqiA);
+    const statusB = aqiStatus(aqiB);
+
+    let winnerText = "İki şehrin AQI değerleri eşit.";
+
+    if (Number.isFinite(aqiA) && Number.isFinite(aqiB)) {
+        if (aqiA < aqiB) {
+            winnerText = cityA + " daha iyi hava kalitesine sahip.";
+        } else if (aqiB < aqiA) {
+            winnerText = cityB + " daha iyi hava kalitesine sahip.";
+        }
+    } else {
+        winnerText = "AQI verileri karşılaştırılamadı.";
+    }
+
+    function cityCard(name, aqi, status) {
+        return `
+            <div class="comparison-city-result">
+                <h3>${escapeHTML(name)}</h3>
+
+                <div class="comparison-aqi-number"
+                     style="color:${status.color}">
+                    ${fmt(aqi, 0)}
+                </div>
+
+                <div class="comparison-aqi-label">
+                    AQI · Hava Kalitesi İndeksi
+                </div>
+
+                <span class="comparison-status"
+                      style="background:${status.color}">
+                    ${escapeHTML(status.label)}
+                </span>
+            </div>
+        `;
+    }
+
+    const pollutantCards = pollutantInfo.map(item => {
+        const valueA = currentA[item.key];
+        const valueB = currentB[item.key];
+
+        const aqiPollutantA = item.aqiKey
+            ? currentA[item.aqiKey]
+            : null;
+
+        const aqiPollutantB = item.aqiKey
+            ? currentB[item.aqiKey]
+            : null;
+
+        const categoryA = pollutantStatus(aqiPollutantA);
+        const categoryB = pollutantStatus(aqiPollutantB);
+
+        return `
+            <div class="comparison-pollutant-card">
+                <h4>${escapeHTML(item.name)}</h4>
+
+                <p class="pollutant-description">
+                    ${escapeHTML(item.description)}
+                </p>
+
+                <div class="comparison-values">
+                    <div>
+                        <strong>${escapeHTML(cityA)}</strong>
+                        <span>${fmt(valueA)} ${item.unit}</span>
+                        <small style="color:${categoryA.color}">
+                            ${escapeHTML(categoryA.label)}
+                        </small>
+                    </div>
+
+                    <div>
+                        <strong>${escapeHTML(cityB)}</strong>
+                        <span>${fmt(valueB)} ${item.unit}</span>
+                        <small style="color:${categoryB.color}">
+                            ${escapeHTML(categoryB.label)}
+                        </small>
+                    </div>
+                </div>
+
+                <p class="pollutant-effect">
+                    <strong>Sağlık etkisi:</strong>
+                    ${escapeHTML(item.effect)}
+                </p>
+            </div>
+        `;
+    }).join("");
+
+    return `
+        <h2 class="comparison-result-heading">
+            Şehir Karşılaştırma Sonuçları
+        </h2>
+
+        <div class="comparison-result-grid">
+            ${cityCard(cityA, aqiA, statusA)}
+            ${cityCard(cityB, aqiB, statusB)}
+        </div>
+
+        <div class="comparison-summary">
+            <h3>Genel değerlendirme</h3>
+            <p>${escapeHTML(winnerText)}</p>
+        </div>
+
+        <div class="aqi-explanation">
+            <h3>AQI nedir?</h3>
+            <p>
+                AQI, hava kalitesini sayısal olarak değerlendiren
+                bir indekstir. Genel olarak değer yükseldikçe
+                hava kirliliği ve sağlık açısından risk artar.
+            </p>
+        </div>
+
+        <h3 class="comparison-result-heading">
+            Kirletici Değerlerinin Karşılaştırılması
+        </h3>
+
+        <div class="comparison-pollutant-grid">
+            ${pollutantCards}
+        </div>
+
+        <p class="notice">
+            Not: Kirletici konsantrasyonları ve AQI değerleri
+            farklı göstergelerdir. Veriler model tabanlıdır.
+        </p>
+    `;
+}
+
+/* =========================================
+   16. ŞEHİR KARŞILAŞTIRMA TABLOSU
+========================================= */
+async function compareCities() {
+    const cityOne = $("#cityOne")?.value;
+    const cityTwo = $("#cityTwo")?.value;
+    const result = $("#comparisonResult");
+
+    if (!result) return;
+
+    if (!cityOne || !cityTwo) {
+        result.textContent = "Lütfen iki şehir seçin.";
+        return;
+    }
+
+    if (normalizeName(cityOne) === normalizeName(cityTwo)) {
+        result.textContent =
+            "Lütfen birbirinden farklı iki şehir seçin.";
+        return;
+    }
+
+    result.textContent = "Şehir verileri karşılaştırılıyor...";
+
+    try {
+        const [dataOne, dataTwo] = await Promise.all([
+            getAir(cityOne),
+            getAir(cityTwo)
+        ]);
+
+        result.innerHTML = buildComparisonSummary(
+            cityOne,
+            cityTwo,
+            dataOne,
+            dataTwo
+        );
+
+    } catch (error) {
+        console.error("Karşılaştırma hatası:", error);
+
+        result.textContent =
+            "Şehir verileri alınırken bir hata oluştu. Lütfen tekrar deneyin.";
+    }
+}
+
+const compareButton = $("#compareButton");
+
+if (compareButton) {
+    compareButton.addEventListener("click", compareCities);
+}
+
+/* =========================================
+   17. HAVA KALİTESİ BİLGİ ASİSTANI
+========================================= */
+
+const pollutantDescriptions = {
+    pm2_5: "PM2.5, çapı 2,5 mikrometre veya daha küçük olan ince partiküllerdir. Akciğerlerin derin bölgelerine ulaşabilir.",
+    pm10: "PM10, çapı 10 mikrometre veya daha küçük olan partiküllerdir. Toz, inşaat ve yanma süreçlerinden kaynaklanabilir.",
+    nitrogen_dioxide: "Azot dioksit (NO₂), özellikle trafik ve fosil yakıtların yanması sonucunda ortaya çıkar.",
+    sulphur_dioxide: "Kükürt dioksit (SO₂), kükürt içeren yakıtların yanmasıyla oluşabilir.",
+    ozone: "Yer seviyesindeki ozon (O₃), güneş ışığı altında çeşitli kirleticilerin kimyasal tepkimeleriyle oluşur.",
+    carbon_monoxide: "Karbon monoksit (CO), yakıtların eksik yanması sonucunda oluşabilen renksiz ve kokusuz bir gazdır."
+};
+
+function answerAirQuestion(question) {
+    const text = normalizeName(question);
+
+    if (text.includes("pm25") || text.includes("pm2")) {
+        return pollutantDescriptions.pm2_5;
+    }
+
+    if (text.includes("pm10")) {
+        return pollutantDescriptions.pm10;
+    }
+
+    if (text.includes("no2") || text.includes("azot")) {
+        return pollutantDescriptions.nitrogen_dioxide;
+    }
+
+    if (text.includes("so2") || text.includes("kukur")) {
+        return pollutantDescriptions.sulphur_dioxide;
+    }
+
+    if (text.includes("ozon") || text.includes("o3")) {
+        return pollutantDescriptions.ozone;
+    }
+
+    if (text.includes("karbonmonoksit") || text === "co") {
+        return pollutantDescriptions.carbon_monoxide;
+    }
+
+    if (text.includes("aqi") || text.includes("hava kalitesi indeksi")) {
+        return "AQI, hava kalitesini sayısal olarak değerlendirmeye yardımcı olan bir indekstir. Kullanılan indeks sistemine göre sınıflandırmalar değişebilir.";
+    }
+
+    if (text.includes("saglik") || text.includes("insan")) {
+        return "Hava kirliliğine uzun süre maruz kalmak solunum ve kalp-damar sağlığını olumsuz etkileyebilir. Çocuklar, yaşlılar ve solunum rahatsızlığı bulunan kişiler daha dikkatli olmalıdır.";
+    }
+
+    if (text.includes("korun") || text.includes("onlem")) {
+        return "Hava kalitesi uyarılarını takip edin. Kirliliğin yüksek olduğu zamanlarda açık havada uzun süre kalmamaya çalışın. Toplu taşıma kullanımı ve temiz enerji tercihleri de kirliliğin azaltılmasına yardımcı olabilir.";
+    }
+
+    if (text.includes("hava kirliligi")) {
+        return "Hava kirliliği, atmosferde insan ve çevre sağlığını olumsuz etkileyebilecek gazların ve partiküllerin bulunmasıdır. Trafik, sanayi ve fosil yakıt kullanımı önemli kaynaklardır.";
+    }
+
+    return "Bu konuda hazır bir yanıtım bulunmuyor. PM2.5, PM10, NO₂, SO₂, O₃, CO veya AQI hakkında soru sorabilirsiniz.";
+}
+
+
+/* Asistan formu */
+
+const assistantForm = $("#assistantForm");
+
+if (assistantForm) {
+    assistantForm.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const input = $("#assistantQuestion");
+        const answer = $("#assistantAnswer");
+
+        if (!input || !answer) return;
+
+        const question = input.value.trim();
+
+        if (!question) return;
+
+        answer.innerHTML = `
+            <strong>Sorunuz:</strong>
+            <p>${escapeHTML(question)}</p>
+
+            <strong>Yanıt:</strong>
+            <p>${escapeHTML(answerAirQuestion(question))}</p>
+
+            <small class="muted">
+                Bu asistan, önceden tanımlanmış bilgi tabanıyla çalışır.
+            </small>
+        `;
+
+        input.value = "";
+    });
+}
+
+
+/* Hazır soru butonları */
+
+document.querySelectorAll("[data-question]").forEach(button => {
+    button.addEventListener("click", () => {
+        const input = $("#assistantQuestion");
+
+        if (!input) return;
+
+        input.value = button.dataset.question || "";
+        input.focus();
+    });
+});
+
+/* =========================================
+   19. ŞEHİR TAKİP LİSTESİ
+========================================= */
+
+const watchedCities = new Set();
+
+function renderWatchList() {
+    const list = $("#watchList");
+
+    if (!list) return;
+
+    if (watchedCities.size === 0) {
+        list.innerHTML = `
+            <p class="muted small">
+                Henüz takip listenize şehir eklemediniz.
+            </p>
+        `;
+        return;
+    }
+
+    list.innerHTML = Array.from(watchedCities).map(city => `
+        <div class="watch-item">
+            <strong>${escapeHTML(city)}</strong>
+
+            <button
+                type="button"
+                data-remove-city="${escapeHTML(city)}"
+            >
+                Kaldır
+            </button>
+        </div>
+    `).join("");
+
+    list.querySelectorAll("[data-remove-city]").forEach(button => {
+        button.addEventListener("click", () => {
+            watchedCities.delete(button.dataset.removeCity);
+            renderWatchList();
+        });
+    });
+}
+
+const addWatchCity = $("#addWatchCity");
+
+if (addWatchCity) {
+    addWatchCity.addEventListener("click", () => {
+        const city = $("#watchCity")?.value;
+
+        if (!city) {
+            alert("Lütfen bir şehir seçin.");
+            return;
+        }
+
+        if (watchedCities.has(city)) {
+            alert("Bu şehir zaten takip listenizde.");
+            return;
+        }
+
+        watchedCities.add(city);
+        renderWatchList();
+    });
+}
+
+
+/* =========================================
+   20. TARAYICI BİLDİRİMLERİ
+========================================= */
+
+const enableNotifications = $("#enableNotifications");
+const notificationStatus = $("#notificationStatus");
+
+if (enableNotifications) {
+    enableNotifications.addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+            if (notificationStatus) {
+                notificationStatus.textContent =
+                    "Tarayıcınız bildirimleri desteklemiyor.";
+            }
+            return;
+        }
+
+        try {
+            const permission = await Notification.requestPermission();
+
+            if (permission === "granted") {
+                notificationStatus.textContent =
+                    "Bildirim izni başarıyla verildi.";
+
+                new Notification("Türkiye Hava Analiz", {
+                    body: "Tarayıcı bildirimleri etkinleştirildi."
+                });
+
+            } else {
+                notificationStatus.textContent =
+                    "Bildirim izni verilmedi.";
+            }
+
+        } catch (error) {
+            console.error("Bildirim izni hatası:", error);
+
+            notificationStatus.textContent =
+                "Bildirim izni alınırken bir hata oluştu.";
+        }
+    });
+}
+
+
+/* =========================================
+   21. TAKİP EDİLEN ŞEHİRLERİ KONTROL ETME
+========================================= */
+
+const previousAQI = new Map();
+
+async function checkWatchedCities() {
+    if (watchedCities.size === 0) return;
+
+    for (const city of watchedCities) {
+        try {
+            const data = await getAir(city, true);
+            const current = data.current || {};
+
+            const aqi = Number(
+                current.european_aqi ?? current.aqi
+            );
+
+            if (!Number.isFinite(aqi)) continue;
+
+            const previous = previousAQI.get(city);
+
+            if (
+                aqi > 80 &&
+                (previous === undefined || previous <= 80) &&
+                "Notification" in window &&
+                Notification.permission === "granted"
+            ) {
+                new Notification(city + " hava kalitesi uyarısı", {
+                    body:
+                        "Hava Kalitesi İndeksi yüksek seviyeye ulaştı: " +
+                        aqi.toFixed(0)
+                });
+            }
+
+            previousAQI.set(city, aqi);
+
+        } catch (error) {
+            console.warn(city + " kontrol edilemedi:", error);
+        }
+    }
+}
+
+let monitorInterval = null;
+
+function startMonitoring() {
+    if (monitorInterval) {
+        clearInterval(monitorInterval);
+    }
+
+    monitorInterval = setInterval(
+        checkWatchedCities,
+        5 * 60 * 1000
+    );
+
+    const status = $("#monitorStatus");
+
+    if (status) {
+        status.textContent =
+            "Takip sistemi açık. Şehirler 5 dakikada bir kontrol edilir. Sayfa açık olmalıdır.";
+    }
+}
+
+
+/* =========================================
+   22. UYGULAMAYI BAŞLATMA
+========================================= */
+
+async function initializeApplication() {
+    await loadCities();
+
+    await initMap();
+
+    renderWatchList();
+
+    startMonitoring();
+}
+
+
+/* Sayfa yüklendiğinde uygulamayı başlat */
+
+document.addEventListener("DOMContentLoaded", () => {
+    initializeApplication();
+});
+
+
+/* =========================================
+   KOD SONU
+========================================= */
+</script>
+
+</body>
+</html>
